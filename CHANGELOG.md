@@ -22,6 +22,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- the documentation of `ScenarioGenerator::new_ScenarioGenerator()` no
+  longer tells to register a class name with parentheses by
+  `SMSpp_insert_in_factory_cpp_0`, which pastes the name into that of its
+  force-load function, but points to the `_t` macros for a template
+
+- the exponent `ell` of `DiscreteScenarioSet` (`get_ell()`, `set_ell()`) is
+  1 by default, the Kantorovich distance that `ScenarioReductionSolver`
+  minimizes, rather than 2, which no Solver used; its documentation gives
+  the formula of the Wasserstein distance between the scenarios and their
+  representatives, and the sources (Dupacova, Groewe-Kuska and Roemisch
+  2003, Heitsch and Roemisch 2003)
+
+- the documentation of `DiscreteScenarioSet::init_representative_pool()`
+  and `set_config()` says how the representatives and their weights are
+  chosen, with a Solver and without, and which configurations are accepted
+
 - `test_imssg` discards on purpose the value it reads only to see the
   exception
 

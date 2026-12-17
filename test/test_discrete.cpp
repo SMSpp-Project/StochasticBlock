@@ -331,10 +331,11 @@ TestResult test_basic_functionality( ) {
    return { false , "Same seed should produce same random selection" };
   }
 
-  // Test get_ell and set_ell
+  // Test get_ell and set_ell: the default is 1, the Kantorovich distance
+  // that the reduction heuristics minimize
   float original_ell = dss->get_ell();
-  if( abs( original_ell - 2.0f ) > 1e-6 ) {
-   return { false , "Default ell should be 2.0" };
+  if( abs( original_ell - 1.0f ) > 1e-6 ) {
+   return { false , "Default ell should be 1.0" };
   }
 
   dss->set_ell( 3.0f );

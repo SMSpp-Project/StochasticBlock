@@ -173,9 +173,19 @@ public:
 
  void init_random_pool( ScenarioIndex pool_size = INFScenario ) override;
 
- /** Select K representative scenarios via a ScenarioReductionBlock.
-  * Requires a Solver to have been registered via set_solver_config().
-  * Falls back to baseline (highest-weight) selection if no Solver is set.
+ /** Restricts the universe to K = \p target_pool_size representative
+  * scenarios. INFScenario, or the number of scenarios, gives back the whole
+  * set; 0 or more than the scenarios is refused with
+  * std::invalid_argument. If a BlockSolverConfig has been given by
+  * set_solver_config() or set_config(), a ScenarioReductionBlock on this
+  * set is built, the BlockSolverConfig registers its Solver (e.g., a
+  * ScenarioReductionSolver, which minimizes the Wasserstein distance of
+  * get_ell()), whose solution gives the representatives and, as their
+  * weights, the sums of the weights of the scenarios assigned to each; a
+  * Solver whose compute() does not return kOK is refused with
+  * std::runtime_error, and the solution is kept for the next calls until
+  * the configuration changes. Otherwise, the K scenarios of largest weight
+  * are taken, with their own weights (renormalized).
   * @param target_pool_size  K, number of representatives to select. */
  void init_representative_pool(
   ScenarioIndex target_pool_size = INFScenario ) override;
@@ -206,9 +216,13 @@ public:
   * the ScenarioReductionBlock. */
  void set_solution_ready() { f_solution_ready = true; }
 
- /** Set configuration from a generic Configuration object.
-  * Supported: SimpleConfiguration<int> (baseline), or
-  * SimpleConfiguration<pair<int,Configuration*>> (with solver). */
+ /** Set configuration from a generic Configuration object:
+  * a SimpleConfiguration<int> gives the pool size K (if positive) of
+  * init_representative_pool(), which then takes the K scenarios of
+  * largest weight; a SimpleConfiguration<pair<int,Configuration*>> gives K
+  * (if positive) and a BlockSolverConfig, which is copied, for the Solver
+  * of the ScenarioReductionBlock. Any other Configuration is refused with
+  * std::invalid_argument, and nullptr does nothing. */
  void set_config( Configuration * config ) override;
 
 /*--------------------------------------------------------------------------*/
@@ -245,8 +259,26 @@ public:
 
  [[nodiscard]] ScenarioIndex get_poolSize() const { return( poolSize ); }
 
+ /** The exponent \f$ \ell > 0 \f$ of the ground cost
+  * \f$ c( \xi_i , \xi_j ) = \| \xi_i - \xi_j \|_2^\ell \f$ of the
+  * \f$ \ell \f$-Wasserstein distance between the distribution
+  * \f$ P \f$ of the pool and a reduced one; for the best distribution
+  * \f$ Q \f$ supported on a set \f$ R \f$ of representatives, which gives
+  * each of them the probabilities of the scenarios nearest to it,
+  * \f[
+  *   W_\ell( P , Q )^\ell = \sum_{ i } p_i \min_{ j \in R }
+  *                          \| \xi_i - \xi_j \|_2^\ell \,.
+  * \f]
+  * The ScenarioReductionSolver minimizes this quantity, and both it and
+  * the CSSCScenarioReductionSolver report it, with the \f$ \ell \f$ given
+  * here; \f$ W_\ell \f$ is a distance for \f$ \ell \ge 1 \f$. The default
+  * is 1, the Kantorovich distance of the scenario reduction of [Dupacova,
+  * Groewe-Kuska and Roemisch, Math. Programming 95(3) (2003), 493-511] and
+  * [Heitsch and Roemisch, Comput. Optim. Appl. 24 (2003), 187-206]. */
  [[nodiscard]] float get_ell() const { return( ell ); }
 
+ /** Sets the exponent \f$ \ell \f$ of get_ell(), which must be positive
+  * (std::invalid_argument otherwise). */
  void set_ell( float ell_value ) {
   if( ell_value <= 0 )
    throw( std::invalid_argument( "set_ell: ell must be positive" ) );
@@ -310,7 +342,7 @@ private:
  std::mt19937 rng;
  bool is_initialized{ false };
 
- float ell = 2.0f;  ///< power for the Wasserstein distance
+ float ell = 1.0f;  ///< exponent of the Wasserstein distance [get_ell()]
 
  /** Pointer to the TwoStageStochasticBlock set by set_Block(). Not owned. */
  Block * f_stochastic_block = nullptr;

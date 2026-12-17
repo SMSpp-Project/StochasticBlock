@@ -248,10 +248,12 @@ class ScenarioGenerator
   *     SMSpp_insert_in_factory_cpp_0( name_of_the_class );
   *
   *   to exactly *one* .cpp file, typically that :ScenarioGenerator .cpp file.
-  *   If the name of the class contains any parentheses, then one must enclose
-  *   the name of the class in parentheses and instead add the line
+  *   If the class is an instantiation of a template, then one must instead
+  *   add the line
   *
-  *     SMSpp_insert_in_factory_cpp_0( ( name_of_the_class ) );
+  *     SMSpp_insert_in_factory_cpp_0_t( name_of_the_class );
+  *
+  *   whose name may also contain commas [see SMSFactory.h of SMS++].
   *
   * Any whitespaces that the given \p classname may contain is ignored.
   *
