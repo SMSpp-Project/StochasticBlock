@@ -20,7 +20,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the one of `smspp_install_rpath()`, with no test on the system or on the
   compiler [see `SMSppModule.cmake` of SMS++]; CMake 3.24 or later is needed
 
+### Added
+
+- `ScenarioReductionBlock::set_nb_reduced()` and `get_nb_reduced()`, the
+  number K of representatives as a datum of the reduction problem, which
+  `DiscreteScenarioSet::init_representative_pool()` sets for its Solver
+
 ### Fixed
+
+- `DiscreteScenarioSet::init_representative_pool()` works with a Solver:
+  the pool is the whole set, with its weights, while the Solver reads it
+  (before, it was emptied first, so that the Solver threw), the Solver is
+  told K by the `ScenarioReductionBlock` and is detached and deleted
+  afterwards, the representatives are chosen among all the scenarios also
+  after an earlier restriction, and a reduction is given back by a later
+  call only with the same K and the same configuration (before, the cached
+  one was lost, leaving the pool empty, or reused for any K)
 
 - the documentation of `ScenarioGenerator::new_ScenarioGenerator()` no
   longer tells to register a class name with parentheses by

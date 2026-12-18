@@ -283,8 +283,10 @@ void DiscreteScenarioSet::set_config( Configuration * config )
    poolSize = pair_cfg->f_value.first;
   auto * sc = dynamic_cast< BlockSolverConfig * >(
    pair_cfg->f_value.second );
-  if( sc )
+  if( sc ) {
    f_solver_config.reset( sc->clone() );
+   f_solution_ready = false;
+   }
   return;
   }
 
@@ -352,95 +354,95 @@ void DiscreteScenarioSet::init_random_pool( ScenarioIndex pool_size )
 void DiscreteScenarioSet::init_representative_pool(
  ScenarioIndex target_pool_size )
 {
- scenarioIndexes.clear();
- poolWeights.clear();
- sumPoolWeights = 0.0;
- currentScenarioIndex = 0;
- is_initialized = false;
-
- // INFScenario means no restriction, reset to full set
- if( target_pool_size == INFScenario ||
-     target_pool_size == nbScenarios ) {
-  universeIndexes.resize( nbScenarios );
-  std::iota( universeIndexes.begin() , universeIndexes.end() , 0 );
-  scenarioIndexes = universeIndexes;
-  poolSize = nbScenarios;
-  update_pool_weights();
-  is_initialized = ! scenarioIndexes.empty();
-  return;
-  }
+ static const std::string _prfx =
+  "DiscreteScenarioSet::init_representative_pool: ";
 
  if( target_pool_size == 0 )
-  throw( std::invalid_argument(
-   "DiscreteScenarioSet::init_representative_pool: "
-   "target_pool_size must be positive" ) );
+  throw( std::invalid_argument( _prfx + "target_pool_size must be "
+                                "positive" ) );
+ if( ( target_pool_size != INFScenario ) &&
+     ( target_pool_size > nbScenarios ) )
+  throw( std::invalid_argument( _prfx + "target_pool_size exceeds "
+                                "nbScenarios" ) );
 
- if( target_pool_size > nbScenarios )
-  throw( std::invalid_argument(
-   "DiscreteScenarioSet::init_representative_pool: "
-   "target_pool_size exceeds nbScenarios" ) );
+ // the representatives are chosen among all the scenarios, with their
+ // weights: the pool is the whole set while they are chosen, so that a
+ // Solver reading it sees them all, and it is so also when no reduction is
+ // asked for (INFScenario or as many as the scenarios)
+ universeIndexes.resize( nbScenarios );
+ std::iota( universeIndexes.begin() , universeIndexes.end() , 0 );
+ scenarioIndexes = universeIndexes;
+ poolSize = nbScenarios;
+ update_pool_weights();
+ currentScenarioIndex = 0;
+ is_initialized = ! scenarioIndexes.empty();
 
- poolSize = target_pool_size;
-
- if( f_solution_ready ) {
-  currentScenarioIndex = 0;
-  universeIndexes = scenarioIndexes;
-  if( ! scenarioIndexes.empty() )
-   is_initialized = true;
+ if( target_pool_size >= nbScenarios )
   return;
+
+ if( f_solution_ready && ( f_cached_K == target_pool_size ) &&
+     ( ! f_cached_selection.empty() ) ) {
+  // the reduction of the same size made by the Solver last time
+  scenarioIndexes = f_cached_selection;
+  poolWeights = f_cached_weights;
+  sumPoolWeights = 1.0;
   }
+ else
+  if( f_solver_config ) {
+   auto srb = std::make_unique< ScenarioReductionBlock >();
+   srb->set_scenario_generator( this );
+   srb->set_nb_reduced( target_pool_size );
 
- if( f_solver_config ) {
-  // Create ScenarioReductionBlock
-  auto srb = std::make_unique< ScenarioReductionBlock >();
-  srb->set_scenario_generator( this );
+   if( f_stochastic_block )
+    srb->set_stochastic_block( f_stochastic_block );
 
-  if( f_stochastic_block )
-   srb->set_stochastic_block( f_stochastic_block );
+   std::unique_ptr< BlockSolverConfig > cfg( f_solver_config->clone() );
+   cfg->apply( srb.get() );
 
-  // Attach Solver via BlockSolverConfig
-  auto config_copy = std::unique_ptr< BlockSolverConfig >(
-   f_solver_config->clone() );
-  config_copy->apply( srb.get() );
+   // the Solver are taken away by the clear()-ed configuration whatever
+   // happens next
+   std::unique_ptr< BlockSolverConfig > clr( f_solver_config->clone() );
+   clr->clear();
+   struct Detach {
+    BlockSolverConfig * c; Block * b;
+    ~Detach() { c->apply( b ); }
+    } detach{ clr.get() , srb.get() };
 
-  if( srb->get_registered_solvers().empty() )
-   throw( std::runtime_error(
-    "DiscreteScenarioSet::init_representative_pool: "
-    "no Solver registered after BlockSolverConfig::apply" ) );
+   if( srb->get_registered_solvers().empty() )
+    throw( std::runtime_error( _prfx + "no Solver registered after "
+                               "BlockSolverConfig::apply" ) );
 
-  auto * solver = srb->get_registered_solvers().front();
+   auto * solver = srb->get_registered_solvers().front();
 
-  // Solve
-  int status = solver->compute();
-  if( status != Solver::kOK )
-   throw( std::runtime_error(
-    "DiscreteScenarioSet::init_representative_pool: "
-    "Solver failed with status " + std::to_string( status ) ) );
+   const int status = solver->compute();
+   if( status != Solver::kOK )
+    throw( std::runtime_error( _prfx + "Solver failed with status " +
+                               std::to_string( status ) ) );
 
-  solver->get_var_solution();
+   solver->get_var_solution();
 
-  // Read solution from ScenarioReductionBlock
-  const auto & sol = srb->get_solution();
-  if( ! sol.is_set() )
-   throw( std::runtime_error(
-    "DiscreteScenarioSet::init_representative_pool: "
-    "Solver did not write a solution into ScenarioReductionBlock" ) );
+   const auto & sol = srb->get_solution();
+   if( ! sol.is_set() )
+    throw( std::runtime_error( _prfx + "Solver did not write a solution "
+                               "into ScenarioReductionBlock" ) );
 
-  scenarioIndexes = sol.selected_indices;
-  update_pool_weights_with_assignments( sol.assignments );
-  f_solution_ready = true;  // cache solution for subsequent calls
-  }
- else {
-  // No solver, fall back to baseline selection
-  apply_baseline_selection( target_pool_size );
-  update_pool_weights();
-  }
+   scenarioIndexes = sol.selected_indices;
+   update_pool_weights_with_assignments( sol.assignments );
+
+   f_cached_K = target_pool_size;
+   f_cached_selection = scenarioIndexes;
+   f_cached_weights = poolWeights;
+   f_solution_ready = true;
+   }
+  else {  // no Solver: the K scenarios of largest weight
+   apply_baseline_selection( target_pool_size );
+   update_pool_weights();
+   }
 
  poolSize = scenarioIndexes.size();
  universeIndexes = scenarioIndexes;
  currentScenarioIndex = 0;
- if( ! scenarioIndexes.empty() )
-  is_initialized = true;
+ is_initialized = ! scenarioIndexes.empty();
  }
 
 /*--------------------------------------------------------------------------*/

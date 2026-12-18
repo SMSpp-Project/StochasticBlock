@@ -71,14 +71,17 @@ namespace SMSpp_di_unipi_it {
  *
  * ### Scenario Reduction
  *
- * When init_representative_pool(K) is called with a finite K, the class:
- *  1. Creates a ScenarioReductionBlock holding a pointer to itself.
- *  2. If a TwoStageStochasticBlock has been registered via set_Block(),
+ * When init_representative_pool(K) is called with a finite K smaller
+ * than the number of scenarios, the class:
+ *  1. Makes the pool the whole set, with its weights.
+ *  2. Creates a ScenarioReductionBlock holding a pointer to itself and K.
+ *  3. If a TwoStageStochasticBlock has been registered via set_Block(),
  *     adds it as the first sub-Block of the ScenarioReductionBlock so that
  *     CSSCScenarioReductionSolver can access the scenario sub-problems.
- *  3. Attaches the registered Solver (set via set_solver_config()) and
+ *  4. Attaches the registered Solver (set via set_solver_config()) and
  *     calls compute().
- *  4. Reads the ScenarioReductionBlockSolution and updates the pool.
+ *  5. Reads the ScenarioReductionBlockSolution, updates the pool and
+ *     detaches the Solver.
 */
 
 class DiscreteScenarioSet : public ScenarioGenerator {
@@ -174,18 +177,23 @@ public:
  void init_random_pool( ScenarioIndex pool_size = INFScenario ) override;
 
  /** Restricts the universe to K = \p target_pool_size representative
-  * scenarios. INFScenario, or the number of scenarios, gives back the whole
-  * set; 0 or more than the scenarios is refused with
-  * std::invalid_argument. If a BlockSolverConfig has been given by
-  * set_solver_config() or set_config(), a ScenarioReductionBlock on this
-  * set is built, the BlockSolverConfig registers its Solver (e.g., a
-  * ScenarioReductionSolver, which minimizes the Wasserstein distance of
-  * get_ell()), whose solution gives the representatives and, as their
-  * weights, the sums of the weights of the scenarios assigned to each; a
-  * Solver whose compute() does not return kOK is refused with
-  * std::runtime_error, and the solution is kept for the next calls until
-  * the configuration changes. Otherwise, the K scenarios of largest weight
-  * are taken, with their own weights (renormalized).
+  * scenarios, chosen among all the scenarios of the set (whatever an
+  * earlier call restricted the universe to), with their weights.
+  * INFScenario, or the number of scenarios, gives back the whole set; 0 or
+  * more than the scenarios is refused with std::invalid_argument. If a
+  * BlockSolverConfig has been given by set_solver_config() or set_config(),
+  * a ScenarioReductionBlock on this set is built, with K as its
+  * ScenarioReductionBlock::get_nb_reduced() and with the pool being the
+  * whole set while the Solver reads it, and the BlockSolverConfig
+  * registers its Solver (e.g., a ScenarioReductionSolver, which minimizes
+  * the Wasserstein distance of get_ell()), whose solution gives the
+  * representatives and, as their weights, the sums of the weights of the
+  * scenarios assigned to each; the Solver is then unregistered and
+  * deleted. A Solver whose compute() does not return kOK is refused with
+  * std::runtime_error. The reduction is kept, and given back by a later
+  * call with the same K, until the data or the configuration change.
+  * Otherwise, the K scenarios of largest weight are taken, with their own
+  * weights (renormalized).
   * @param target_pool_size  K, number of representatives to select. */
  void init_representative_pool(
   ScenarioIndex target_pool_size = INFScenario ) override;
@@ -356,6 +364,11 @@ private:
   * anything changes that would invalidate the solution (new data, new K,
   * new solver config). */
  bool f_solution_ready = false;
+
+ /// the reduction made by the Solver, reused while f_solution_ready
+ ScenarioIndex f_cached_K = 0;
+ std::vector< ScenarioIndex > f_cached_selection;
+ std::vector< double > f_cached_weights;
 
  std::vector< double > setWeights;
  double sumPoolWeights = 0.0;

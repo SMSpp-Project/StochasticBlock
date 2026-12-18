@@ -152,6 +152,14 @@ public:
   return( f_sub_problem_block );
   }
 
+ /** Sets the number K of representatives to be chosen, a datum of the
+  * reduction problem like the scenarios themselves; 0 (the default) means
+  * that it is not given here, and then the Solver has to be told it
+  * otherwise [see, e.g., ScenarioReductionSolver::set_nb_reduced()]. */
+ void set_nb_reduced( ScenarioGenerator::ScenarioIndex K ) {
+  f_nb_reduced = K;
+  }
+
  /** Write a solution into the inner ScenarioReductionBlockSolution.
   * Called by a specialised Solver after compute()
   * @param sol  The solution to store. */
@@ -166,6 +174,11 @@ public:
  /** Returns the ScenarioGenerator. May be nullptr if not set. */
  [[nodiscard]] ScenarioGenerator * get_scenario_generator() const {
   return( f_scenario_generator );
+  }
+
+ /** Returns the number K of representatives [see set_nb_reduced()]. */
+ [[nodiscard]] ScenarioGenerator::ScenarioIndex get_nb_reduced() const {
+  return( f_nb_reduced );
   }
 
  /** Returns a const reference to the inner solution.
@@ -222,6 +235,10 @@ protected:
   * CSSCScenarioReductionSolver. Not owned. */
  Block * f_stoch_applicator   = nullptr;
  Block * f_sub_problem_block = nullptr;
+
+ /** The number of representatives, 0 if not given [see set_nb_reduced()].
+  */
+ ScenarioGenerator::ScenarioIndex f_nb_reduced = 0;
 
 /*--------------------------------------------------------------------------*/
 /*----------------------- PRIVATE PART OF THE CLASS ------------------------*/
