@@ -399,14 +399,13 @@ void DiscreteScenarioSet::init_representative_pool(
    std::unique_ptr< BlockSolverConfig > cfg( f_solver_config->clone() );
    cfg->apply( srb.get() );
 
-   // the Solver are taken away by the clear()-ed configuration whatever
-   // happens next
-   std::unique_ptr< BlockSolverConfig > clr( f_solver_config->clone() );
-   clr->clear();
+   // the Solver are taken away whatever happens next by the very object
+   // that has registered them, clear()-ed [see BlockSolverConfig::apply()]
+   cfg->clear();
    struct Detach {
     BlockSolverConfig * c; Block * b;
     ~Detach() { c->apply( b ); }
-    } detach{ clr.get() , srb.get() };
+    } detach{ cfg.get() , srb.get() };
 
    if( srb->get_registered_solvers().empty() )
     throw( std::runtime_error( _prfx + "no Solver registered after "

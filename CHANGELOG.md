@@ -28,6 +28,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `DiscreteScenarioSet::init_representative_pool()` removes and deletes
+  the Solver of its ScenarioReductionBlock, since the `clear()`-ed
+  BlockSolverConfig that it applies at the end is the very one that has
+  registered them, while before a clone made apart removed nothing [see
+  `BlockSolverConfig::apply()` of SMS++]
+
 - `DiscreteScenarioSet::init_representative_pool()` works with a Solver:
   the pool is the whole set, with its weights, while the Solver reads it
   (before, it was emptied first, so that the Solver threw), the Solver is
