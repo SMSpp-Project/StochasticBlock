@@ -28,6 +28,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `DiscreteScenarioSet::compute_scenario_distance()` throws
+  `std::invalid_argument` if a component of either scenario is not finite,
+  instead of giving NaN, the difference of two infinite components
+
 - `ScenarioGenerator::new_ScenarioGenerator()` reads the factory of
   `ScenarioGenerator` under the shared lock of the factories of SMS++
   (`SMSpp_factory_mutex()`), as `new_Block()` and `new_Solver()` do, and

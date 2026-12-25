@@ -380,9 +380,14 @@ private:
 
  void empty_pool();
 
+ /** Symmetric matrix of the ground costs compute_scenario_distance()
+  * between the first n_scenarios scenarios of the set. */
  virtual CMatrix compute_transport_cost_matrix(
   ScenarioIndex n_scenarios , ScenarioSize scenario_size , float ell ) const;
 
+ /** Ground cost \f$ \| s_1 - s_2 \|_2^\ell \f$ between two scenarios.
+  * Throws std::invalid_argument if a component of either is not finite,
+  * since the difference of two infinite components is NaN. */
  virtual double compute_scenario_distance(
   const Eigen::VectorXd & s1 , const Eigen::VectorXd & s2 , float ell ) const;
 

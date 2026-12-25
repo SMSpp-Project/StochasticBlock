@@ -523,6 +523,11 @@ DiscreteScenarioSet::compute_transport_cost_matrix(
 double DiscreteScenarioSet::compute_scenario_distance(
  const Eigen::VectorXd & s1 , const Eigen::VectorXd & s2 , float ell ) const
 {
+ if( ! ( s1.allFinite() && s2.allFinite() ) )
+  throw( std::invalid_argument(
+   "DiscreteScenarioSet::compute_scenario_distance: a component of a "
+   "scenario is not finite" ) );
+
  return( std::pow( ( s1 - s2 ).norm() , ell ) );
  }
 
