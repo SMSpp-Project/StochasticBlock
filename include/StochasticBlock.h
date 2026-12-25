@@ -143,12 +143,16 @@ namespace SMSpp_di_unipi_it {
   *
   * @param father The father Block of this StochasticBlock.
   *
-  * @param inner_block A pointer to the Block that is becoming stochastic.
+  * @param inner_block A pointer to the Block that is becoming stochastic,
+  *        of which the StochasticBlock becomes the father, as in
+  *        set_inner_block(), and which its destructor deletes.
   */
  StochasticBlock( Block * father = nullptr , Block * inner_block = nullptr )
   : Block( father ) {
-  if ( inner_block )
+  if ( inner_block ) {
    v_Block.push_back( inner_block );
+   inner_block->set_f_Block( this );
+  }
  }
 
  /*--------------------------------------------------------------------------*/

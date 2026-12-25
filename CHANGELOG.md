@@ -28,6 +28,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- the `StochasticBlock` built with an inner `Block` is its father, as with
+  `set_inner_block()`: the constructor put it among its sub-`Block`s, and
+  its destructor deletes it, without making itself its father, so that the
+  `Modification`s of the inner `Block` did not reach it; `StochasticBlock_test`
+  checks it
+
 - `DiscreteScenarioSet::compute_scenario_distance()` throws
   `std::invalid_argument` if a component of either scenario is not finite,
   instead of giving NaN, the difference of two infinite components

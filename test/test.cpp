@@ -19,6 +19,7 @@
 /*------------------------------ INCLUDES ----------------------------------*/
 /*--------------------------------------------------------------------------*/
 
+#include <AbstractBlock.h>
 #include <SMSTerminate.h>
 #include <StochasticBlock.h>
 
@@ -304,6 +305,18 @@ void test( std::size_t int_size , std::size_t dbl_size ) {
 bool VERBOSE_TESTS = false; // Can be set via command-line argument
 
 /*--------------------------------------------------------------------------*/
+// the StochasticBlock built with an inner Block, which it deletes, is the
+// father of the inner Block
+
+void test_inner_father( void ) {
+ auto inner = new AbstractBlock();
+ StochasticBlock sb( nullptr , inner );
+ if( inner->get_f_Block() != & sb )
+  throw( std::logic_error( "the StochasticBlock built with an inner Block "
+                           "is not its father" ) );
+ }
+
+/*--------------------------------------------------------------------------*/
 /*---------------------------------- MAIN ----------------------------------*/
 /*--------------------------------------------------------------------------*/
 
@@ -332,6 +345,8 @@ int main( int argc , char ** argv )
    return( 1 );
   }
  }
+
+ test_inner_father();
 
  std::uniform_int_distribution< int > size_dist( 0 , 20 );
 
