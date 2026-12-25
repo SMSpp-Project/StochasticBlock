@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `ScenarioReductionBlock::set_nb_reduced()` and `get_nb_reduced()`, the
+  number K of representatives as a datum of the reduction problem, which
+  `DiscreteScenarioSet::init_representative_pool()` sets for its Solver
+
 ### Changed
 
 - the makefiles give the shared library of the module by default, a DLL on
@@ -19,12 +25,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   next to them only where there are any, and the installed run-time path is
   the one of `smspp_install_rpath()`, with no test on the system or on the
   compiler [see `SMSppModule.cmake` of SMS++]; CMake 3.24 or later is needed
-
-### Added
-
-- `ScenarioReductionBlock::set_nb_reduced()` and `get_nb_reduced()`, the
-  number K of representatives as a datum of the reduction problem, which
-  `DiscreteScenarioSet::init_representative_pool()` sets for its Solver
 
 ### Fixed
 
