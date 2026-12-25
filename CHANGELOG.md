@@ -28,6 +28,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `ScenarioGenerator::new_ScenarioGenerator()` reads the factory of
+  `ScenarioGenerator` under the shared lock of the factories of SMS++
+  (`SMSpp_factory_mutex()`), as `new_Block()` and `new_Solver()` do, and
+  constructs the object out of it, while before it read it with no lock,
+  racing with a plugin that registers a class in it, which a thread may be
+  loading meanwhile under the exclusive lock
+
 - `DiscreteScenarioSet::init_representative_pool()` removes and deletes
   the Solver of its ScenarioReductionBlock, since the `clear()`-ed
   BlockSolverConfig that it applies at the end is the very one that has

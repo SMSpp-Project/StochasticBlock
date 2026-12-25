@@ -75,6 +75,7 @@
 // Required for Scenario type but not available in SMSTypedefs.h yet
 // TODO: Consider adding to SMSTypedefs.h in a future update
 #include <memory>    // for std::unique_ptr (View handles)
+#include <shared_mutex>  // for the lock of the factories
 #include <span>      // C++20: For non-owning views of contiguous data
 #include <stdexcept> // for std::logic_error / std::invalid_argument
 #include <vector>    // for std::vector< ScenarioIndex > overloads
@@ -264,11 +265,20 @@ class ScenarioGenerator
 					   const std::string & classname ) {
   const std::string classname_( SMSpp_classname_normalise(
 					        std::string( classname ) ) );
-  const auto it = ScenarioGenerator::f_factory().find( classname_ );
-  if( it == ScenarioGenerator::f_factory().end() )
+  // read under the lock of the factories, which a plugin being loaded by
+  // another thread may be writing [see SMSpp_factory_mutex()], and the
+  // object is constructed out of it
+  ScenarioGeneratorFactory f;
+  {
+   std::shared_lock< std::shared_mutex > lock( SMSpp_factory_mutex() );
+   const auto it = ScenarioGenerator::f_factory().find( classname_ );
+   if( it != ScenarioGenerator::f_factory().end() )
+    f = it->second;
+   }
+  if( ! f )
    throw( std::invalid_argument( classname +
 			     " not present in ScenarioGenerator factory" ) );
-  return( ( it->second )() );
+  return( f() );
   }
 
 /*--------------------------------------------------------------------------*/
