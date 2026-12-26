@@ -28,6 +28,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `ScenarioGenerator::new_ScenarioGenerator()` reads its factory, which
+  `MultiStageScenarioGenerator` shares, by `SMSpp_find_or_load()` of SMS++,
+  which loads the plugin that registers a class that the program does not
+  link (e.g., `DiscreteScenarioSet`), as the factories of the core do
+
 - the `StochasticBlock` built with an inner `Block` is its father, as with
   `set_inner_block()`: the constructor put it among its sub-`Block`s, and
   its destructor deletes it, without making itself its father, so that the
